@@ -10,7 +10,7 @@ With a C11 compiler, Make and Python 3.10 or later, run the native dashboard, vi
 make test
 ```
 
-Look for `PASS: all 16,777,216 YUV colours and flat I420 blocks`, then `OK` in the Python report and a successful Make exit. The [colour test](../tests/rgb565.c) compares the [projection converter](../projection/rgb565.c) with a direct BT.601 calculation, including inputs beyond the nominal video range. It needs no H.264 decoder. The temporary eMMC test skips itself if sfdisk or mtools are missing. No car firmware is needed.
+Look for `PASS: all 16,777,216 YUV colours and flat I420 blocks`, then `OK` in the Python report and a successful Make exit. The [colour test](../tests/rgb565.c) compares the [projection converter](../projection/rgb565.c) with a direct BT.601 calculation, including inputs beyond the nominal video range. It needs no H.264 decoder. The temporary eMMC tests skip themselves if mtools are missing. If `sfdisk` is installed, one more test checks that the lab writes the same partition table. No car firmware is needed.
 
 [app/lab.c](../app/lab.c) owns the dashboard state, hit testing and rendering. The [web](../platform/web) and [CE](../platform/wince/main.c) adapters present the same RGB565 pixels. The browser also exposes the actions to keyboards and assistive software. Stations are simulated. The [CE projection demo](projection.md#use-the-controls) connects the volume buttons to phone audio. The standalone dashboard simulates volume and can launch an optional video player on CE.
 
@@ -69,7 +69,7 @@ make test-nmea
 
 With a native C11 compiler on Linux, expect `PASS: paired GPS sentences, checksums, bounds, rejection and resynchronization`. Set `MINMEA` to use an existing checkout. The lab selects the [MIT option](https://github.com/kosma/minmea/blob/c43c9e7c5ed788122a9d8a5445679e1594f8a030/LICENSE.grants). Include the upstream [copyright and license](https://github.com/kosma/minmea/blob/c43c9e7c5ed788122a9d8a5445679e1594f8a030/LICENSE.MIT) if distributing a linked executable.
 
-With the [CE compiler and SDK](#build-the-windows-ce-app), [updated QEMU build and private kernel](emulation.md), `sfdisk` and mtools, run the following. The graphical command needs SDL support.
+With the [CE compiler and SDK](#build-the-windows-ce-app), [updated QEMU build and private kernel](emulation.md) and mtools, run the following. The graphical command needs SDL support.
 
 ```sh
 make wince-gps
@@ -99,7 +99,7 @@ Build [SnurkPlayer at 9b1c858](https://github.com/m-a-x-s-e-e-l-i-g/SnurkPlayer/
 
 ### Launch the player from the dashboard
 
-With the [CE compiler and SDK](#build-the-windows-ce-app), `sfdisk` and both video encoders, run the following from the repository root. Start with low PC volume. The AVI clip includes a **600 Hz test tone**. Omit `--sound` for silent playback.
+With the [CE compiler and SDK](#build-the-windows-ce-app), mtools and both video encoders, run the following from the repository root. Start with low PC volume. The AVI clip includes a **600 Hz test tone**. Omit `--sound` for silent playback.
 
 ```sh
 make wince build/media.img
@@ -189,7 +189,7 @@ Both accessory runs recover from an empty read timeout and compare 13, 512, 513,
 
 ### Return the USB port to Windows CE
 
-This optional test runs the RT USB driver in the guest kernel. Use the [RT and BearSSL checkouts](projection.md#build-the-demo), [CE compiler and SDK](#build-the-windows-ce-app), [lab QEMU build and trusted private kernel](emulation.md), `sfdisk` and mtools. **Use only the disposable virtual machine.** Never install the test executable or driver on a head unit.
+This optional test runs the RT USB driver in the guest kernel. Use the [RT and BearSSL checkouts](projection.md#build-the-demo), [CE compiler and SDK](#build-the-windows-ce-app), [lab QEMU build and trusted private kernel](emulation.md) and mtools. **Use only the disposable virtual machine.** Never install the test executable or driver on a head unit.
 
 ```sh
 make test-aausb IMAGE=private/NK.bin
@@ -216,7 +216,7 @@ The name `rtaausb.dll` takes twelve bytes including the terminator, which keeps 
 
 ### Test simultaneous speech and microphone audio in CE
 
-With the same checkout, the [Windows CE compiler](#build-the-windows-ce-app), [custom QEMU build and kernel](emulation.md), `sfdisk` and mtools, run the following from the lab root.
+With the same checkout, the [Windows CE compiler](#build-the-windows-ce-app), [custom QEMU build and kernel](emulation.md) and mtools, run the following from the lab root.
 
 ```sh
 make test-mic IMAGE=private/NK.bin

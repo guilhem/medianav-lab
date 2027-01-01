@@ -10,7 +10,7 @@ Use a simulated phone to test the [RT Android Auto receiver](https://github.com/
 
 Use an x86-64 Linux host with the [lab QEMU build and trusted private kernel](emulation.md), the [CE compiler and SDK](development.md#build-the-windows-ce-app) and the [Media Nav Android Auto checkout](development.md#check-android-auto-components), which supplies the audio module and the USB settling timer. Rebuild QEMU after changing the accessory model. The interactive demo needs SDL2 enabled at QEMU build time.
 
-Install GNU Make 4.3 or later, a host C compiler, Python 3.10+ with OpenSSL, the `openssl` command, GNU patch, mtools, `sfdisk` and the x264 CLI. The demo screens use GStreamer with `rawvideoparse` and `videoconvert`. The automated protocol test also needs Node.js, Clang and LLD for the [web reference](development.md#check-the-web-build). The standalone [USB check](development.md#exercise-usb-on-mips-without-a-rom) uses the Clang MIPS target and LLVM tools.
+Install GNU Make 4.3 or later, a host C compiler, Python 3.10+ with OpenSSL, the `openssl` command, GNU patch, mtools and the x264 CLI. The demo screens use GStreamer with `rawvideoparse` and `videoconvert`. The automated protocol test also needs Node.js, Clang and LLD for the [web reference](development.md#check-the-web-build). The standalone [USB check](development.md#exercise-usb-on-mips-without-a-rom) uses the Clang MIPS target and LLVM tools.
 
 From the repository root, prepare three external source trees. The archive digest matches the [upstream build](https://github.com/EllieCZSK/medianav-android-auto/blob/2104a4322d5b96d3e65e9abd85e091792e55397d/CMakeLists.txt).
 

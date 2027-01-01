@@ -88,7 +88,7 @@ Close the SDL window or press Ctrl+C in the terminal. With `--seconds`, expirati
 
 `--desktop` sets the observed ULC2 `bRunExplorer` field in **guest RAM** using QEMU's [generic loader](https://www.qemu.org/docs/master/system/generic-loader.html). The 16-bit field sits at physical address `0x000ffc00 + 0x94`. This asks the guest to launch its own Explorer. The on-disk kernel is unchanged.
 
-`--demo` requires `sfdisk` and mtools (`mformat`, `mmd`, `mcopy`). It creates a sparse, 4 GiB temporary disk with a 256 MiB FAT32 partition and places the lab executable at `\Storage Card\System\UpgradeManager.exe`. This name is for the simulated disk only. **Never copy it over files on a head unit.** Choose one of `--demo`, `--storage` and `--disk`. Each can be combined with a USB image.
+`--demo` requires mtools (`mformat`, `mmd`, `mcopy`). It creates a sparse, 4 GiB temporary disk with a 256 MiB FAT32 partition and places the lab executable at `\Storage Card\System\UpgradeManager.exe`. This name is for the simulated disk only. **Never copy it over files on a head unit.** Choose one of `--demo`, `--storage` and `--disk`. Each can be combined with a USB image.
 
 `--player` requires `--demo` and copies a trusted local executable to `\Storage Card\System\SnurkPlayer.exe`. The dashboard enables its video controls when that file is present. The two programs remain accessible if the virtual stick goes away.
 
@@ -108,7 +108,7 @@ private/backup/
 └── Storage Card4/
 ```
 
-With `sfdisk` and mtools (`mformat`, `mmd`, `mcopy`) in PATH, try Explorer first.
+With mtools (`mformat`, `mmd`, `mcopy`) in PATH, try Explorer first.
 
 ```sh
 python3 rom/run.py boot private/NK.bin --storage private/backup --desktop --display
@@ -142,13 +142,13 @@ make test-duplex IMAGE=private/NK.bin
 | Check | Additional tools | Evidence |
 | --- | --- | --- |
 | `test-desktop` | None beyond Python and the emulator | Desktop, icon selection and a double-click into **My Device** on a diskless guest |
-| `test-boot` | [Windows CE and web toolchains](development.md), Node.js, sfdisk, mtools | LG launcher starts the demo. Fourteen whole-screen captures match the WebAssembly reference across 13 taps. |
-| `test-usb` | Same as `test-boot` except sfdisk | Explorer opens **MD** on a temporary read-only USB image and launches `Lab.exe`. The same 14 frames match and **Quitter** returns to Explorer. |
-| [`test-aausb`](development.md#return-the-usb-port-to-windows-ce) | CE compiler and SDK, RT and BearSSL checkouts, sfdisk, mtools | The stream driver exchanges 513 bytes with a synthetic peer. CE reads another USB disk after the peer disconnects. |
+| `test-boot` | [Windows CE and web toolchains](development.md), Node.js, mtools | LG launcher starts the demo. Fourteen whole-screen captures match the WebAssembly reference across 13 taps. |
+| `test-usb` | Same as `test-boot` | Explorer opens **MD** on a temporary read-only USB image and launches `Lab.exe`. The same 14 frames match and **Quitter** returns to Explorer. |
+| [`test-aausb`](development.md#return-the-usb-port-to-windows-ce) | CE compiler and SDK, RT and BearSSL checkouts, mtools | The stream driver exchanges 513 bytes with a synthetic peer. CE reads another USB disk after the peer disconnects. |
 | [`test-projection` and `test-projection-demo`](projection.md) | `test-aausb` tools, Android Auto checkout, h264bsd, x264, GNU patch, OpenSSL, web toolchain, Node.js and GStreamer | Two simulated phone sessions in one boot. The tests verify touch, video, audio, microphone data, dashboard state and USB handback. |
-| [`test-gps` and `test-gps-ui`](development.md#read-a-simulated-gps-in-windows-ce) | CE compiler and SDK, minmea, sfdisk, mtools. Web build and Node.js for the screen check. | COM4 receives paired position updates at 1 Hz. The dashboard clears stale coordinates, reacquires a fix and reopens the port. |
-| `test-storage` | Windows CE toolchain, sfdisk, mtools | CE reads a distinct marker on each of four volumes, then creates, flushes, reopens and verifies a 4 KiB file on each. The base disk's full SHA-256 is unchanged after exit. |
-| `test-audio` | Windows CE toolchain, sfdisk, mtools | Nine half-second waveOut clips. The test checks every channel sign at 48 kHz, the pitch after rate changes, mono duplication and total duration. |
+| [`test-gps` and `test-gps-ui`](development.md#read-a-simulated-gps-in-windows-ce) | CE compiler and SDK, minmea, mtools. Web build and Node.js for the screen check. | COM4 receives paired position updates at 1 Hz. The dashboard clears stale coordinates, reacquires a fix and reopens the port. |
+| `test-storage` | Windows CE toolchain, mtools | CE reads a distinct marker on each of four volumes, then creates, flushes, reopens and verifies a 4 KiB file on each. The base disk's full SHA-256 is unchanged after exit. |
+| `test-audio` | Windows CE toolchain, mtools | Nine half-second waveOut clips. The test checks every channel sign at 48 kHz, the pitch after rate changes, mono duplication and total duration. |
 | `test-mic` | Same as `test-audio` and the [Android Auto source checkout](development.md#check-android-auto-components) | The upstream audio thread plays a synthetic speech clip and captures 48 kHz mono through CE. The test checks the resulting 16 kHz blocks, timing, continuity, both input tones and 400 Hz output. |
 | `test-duplex` | Same as `test-audio` | Both CE wave devices play and record together for half a second. The guest checks input samples and completion times. The host checks both output streams. |
 | [`test-player` and `test-player-h264`](development.md#play-video-through-windows-ce) | External player, GStreamer, mtools and optionally x264 | Video starts over USB, pauses, resumes and closes. The AVI test measures both audio channels. |

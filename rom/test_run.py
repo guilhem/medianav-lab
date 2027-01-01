@@ -2,10 +2,10 @@
 
 import contextlib
 import io
-import json
 import os
 import shutil
 import signal
+import struct
 import sys
 import subprocess
 import tempfile
@@ -228,9 +228,62 @@ class RunTests(unittest.TestCase):
             process.assert_not_called()
         self.assertEqual(self.leftovers(), [])
 
+    def empty_disk(self, name):
+        path = self.root / name
+        with path.open("wb") as stream:
+            stream.truncate(4 << 30)
+        return path
+
+    def first_sector(self, path):
+        with path.open("rb") as stream:
+            return stream.read(512)
+
+    def test_partition_table(self):
+        disk = self.empty_disk("disk.img")
+        emmc.write_mbr(disk, [(2048, 524288), (526336, 131072)])
+        sector = self.first_sector(disk)
+        self.assertEqual(sector[:440], bytes(440))
+        self.assertEqual(sector[444:446], bytes(2))
+        # Start and end are stored as head, sector, cylinder with 255 heads and 63 sectors.
+        self.assertEqual(sector[446:478].hex(" "),
+                         "00 20 21 00 0c c2 22 20 00 08 00 00 00 00 08 00 "
+                         "00 c2 23 20 0c eb 03 28 00 08 08 00 00 00 02 00")
+        self.assertEqual(sector[478:510], bytes(32))
+        self.assertEqual(sector[510:], b"\x55\xaa")
+        self.assertEqual(disk.stat().st_size, 4 << 30)
+
+    def test_partition_table_limits(self):
+        disk = self.empty_disk("disk.img")
+        for layout in ([], [(2048, 2048)] * 5, [(2048, 1024 * 255 * 63)]):
+            with self.subTest(partitions=len(layout)), self.assertRaises(ValueError):
+                emmc.write_mbr(disk, layout)
+        self.assertEqual(self.first_sector(disk), bytes(512))
+
+    @unittest.skipUnless(shutil.which("sfdisk"), "needs sfdisk in PATH")
+    def test_partition_table_matches_sfdisk(self):
+        for layout in (
+            [(2048, 524288)],
+            [(2048, 131072), (133120, 131072), (264192, 131072), (395264, 7993344)],
+        ):
+            with self.subTest(layout=layout):
+                ours, theirs = self.empty_disk("ours.img"), self.empty_disk("theirs.img")
+                emmc.write_mbr(ours, layout)
+                script = "label: dos\n" + "".join(
+                    f"start={start}, size={size}, type=c\n" for start, size in layout)
+                subprocess.run(["sfdisk", "--no-reread", "--no-tell-kernel", theirs],
+                               input=script.encode(), check=True, stdout=subprocess.DEVNULL)
+                a, b = self.first_sector(ours), self.first_sector(theirs)
+                # Bytes 440 to 443 are a random disk identifier in both.
+                self.assertEqual(a[:440] + a[444:], b[:440] + b[444:])
+
+    def partitions(self, disk):
+        sector = self.first_sector(disk)
+        starts = (struct.unpack_from("<I", sector, 454 + 16 * n)[0] for n in range(4))
+        return [f"{disk}@@{start * 512}" for start in starts if start]
+
     @unittest.skipUnless(
-        all(map(shutil.which, ("sfdisk", "mformat", "mmd", "mcopy", "mtype", "mdir"))),
-        "needs sfdisk and mtools in PATH",
+        all(map(shutil.which, ("mformat", "mmd", "mcopy", "mtype", "mdir"))),
+        "needs mtools in PATH",
     )
     def test_backup_boot(self):
         backup = self.root / "input with spaces"
@@ -262,8 +315,7 @@ class RunTests(unittest.TestCase):
                 return execute(command, **options)
             disk = Path(options["env"]["TMPDIR"]) / "emmc.img"
             self.assertIn(f"if=sd,file={disk},format=raw,snapshot=on", command)
-            table = json.loads(subprocess.check_output(["sfdisk", "--json", disk]))["partitiontable"]
-            parts = [f"{disk}@@{p['start'] * 512}" for p in table["partitions"]]
+            parts = self.partitions(disk)
             self.assertEqual(len(parts), 4)
             self.assertEqual(subprocess.check_output(
                 ["mtype", "-i", parts[0], "::/System/UpgradeManager.exe"]), b"MZ test")
@@ -325,8 +377,8 @@ class RunTests(unittest.TestCase):
             emmc.verify(original, tree, copy)
 
     @unittest.skipUnless(
-        all(map(shutil.which, ("sfdisk", "mformat", "mmd", "mcopy", "mtype"))),
-        "needs sfdisk and mtools in PATH",
+        all(map(shutil.which, ("mformat", "mmd", "mcopy", "mtype"))),
+        "needs mtools in PATH",
     )
     def test_demo_disk(self):
         (self.root / "build").mkdir()

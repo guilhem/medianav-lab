@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -27,9 +28,29 @@ def tool(disk, name, *args, data=None):
         raise ValueError(f"{name} timed out while preparing storage") from error
 
 
+def chs(sector):
+    """Cylinder, head and sector with 255 heads and 63 sectors, below cylinder 1024."""
+    cylinder, sector = divmod(sector, 255 * 63)
+    head, sector = divmod(sector, 63)
+    return bytes((head, sector + 1 | cylinder >> 2 & 0xC0, cylinder & 0xFF))
+
+
+def write_mbr(disk, layout):
+    """Write up to four FAT32 LBA partitions, given as (start, sectors), as sfdisk does."""
+    if not 1 <= len(layout) <= 4 or any(start + sectors > 1024 * 255 * 63
+                                        for start, sectors in layout):
+        raise ValueError("expected one to four partitions below cylinder 1024")
+    table = b"".join(
+        struct.pack("<B3sB3sII", 0, chs(start), 0x0C, chs(start + sectors - 1), start, sectors)
+        for start, sectors in layout)
+    with disk.open("r+b") as stream:
+        stream.seek(440)  # Random disk identifier, two zero bytes, then the table.
+        stream.write(os.urandom(4) + bytes(2) + table.ljust(64, b"\0") + b"\x55\xaa")
+
+
 def format_disk(directory, sizes):
     """Create a sparse 4 GiB disk. Sizes are in MiB, with 1 MiB for the MBR."""
-    tools = ("sfdisk", "mformat", "mcopy", "mmd")
+    tools = ("mformat", "mcopy", "mmd")
     missing = [name for name in tools if not shutil.which(name)]
     if missing:
         raise ValueError(f"missing storage tools in PATH: {', '.join(missing)}")
@@ -45,8 +66,7 @@ def format_disk(directory, sizes):
         sectors = size * 2048
         layout.append((start, sectors))
         start += sectors
-    table = "label: dos\n" + "".join(f"start={s}, size={n}, type=c\n" for s, n in layout)
-    tool(disk, "sfdisk", "--no-reread", "--no-tell-kernel", disk.name, data=table.encode())
+    write_mbr(disk, layout)
     partitions = []
     for index, (start, sectors) in enumerate(layout, 1):
         partition = f"{disk.name}@@{start * 512}"

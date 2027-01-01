@@ -14,7 +14,7 @@ cd medianav-lab
 make test
 ```
 
-Look for `PASS` after the video color conversion check and `OK` in the Python test report. The suite also checks the lab dashboard, FM metadata and the Windows CE image reader. Install `sfdisk` and mtools to include the temporary disk tests.
+Look for `PASS` after the video color conversion check and `OK` in the Python test report. The suite also checks the lab dashboard, FM metadata and the Windows CE image reader. Install mtools to include the temporary disk tests.
 
 ## Test the firmware dashboard
 

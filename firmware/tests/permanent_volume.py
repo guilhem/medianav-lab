@@ -2,7 +2,7 @@
 """Read-only FAT32 check of volumes 1 and 4 in a synthetic eMMC image from rom/emmc.py.
 
 check_volume() needs Python 3 and fsck.fat (dosfstools 4.2). Stop QEMU before calling it.
-Running this file is the self-test, which also needs sfdisk and mtools.
+Running this file is the self-test, which also needs mtools.
 """
 import os
 import shutil
